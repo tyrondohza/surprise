@@ -1,0 +1,388 @@
+const letterCard = document.querySelector(".letter-card");
+const seal = document.querySelector(".seal");
+const letterMessage = document.querySelector(".letter-message");
+const backgroundSong = document.querySelector("#anniversary-song");
+const musicToggle = document.querySelector(".music-toggle");
+const musicToggleLabel = document.querySelector(".music-toggle-label");
+const musicStatus = document.querySelector("#music-status");
+let pullStart = null;
+let playbackAttempt = 0;
+let playbackTimeout = null;
+
+backgroundSong.volume = .38;
+
+function updateMusicControl(isPlaying) {
+  clearTimeout(playbackTimeout);
+  musicToggle.setAttribute("aria-busy", "false");
+  musicToggle.setAttribute("aria-pressed", String(isPlaying));
+  musicToggle.setAttribute("aria-label", isPlaying ? "Pause the anniversary song" : "Play the anniversary song");
+  musicToggleLabel.textContent = isPlaying ? "Pause our song" : "Play our song";
+  musicStatus.textContent = isPlaying ? "The anniversary song is playing." : "The anniversary song is paused.";
+}
+
+async function playBackgroundMusic() {
+  if (!backgroundSong.canPlayType('audio/mp4; codecs="mp4a.40.2"')) {
+    updateMusicControl(false);
+    musicStatus.textContent = "This browser cannot play the M4A song. Try opening the page in a browser with AAC audio support.";
+    return;
+  }
+  const attempt = ++playbackAttempt;
+  musicToggle.setAttribute("aria-busy", "true");
+  musicToggle.setAttribute("aria-pressed", "false");
+  musicToggle.setAttribute("aria-label", "Starting the anniversary song");
+  musicToggleLabel.textContent = "Starting...";
+  musicStatus.textContent = "Starting the anniversary song.";
+  playbackTimeout = setTimeout(() => {
+    if (attempt !== playbackAttempt || backgroundSong.readyState >= 2) return;
+    playbackAttempt++;
+    backgroundSong.pause();
+    updateMusicControl(false);
+    musicStatus.textContent = "The song did not start. Use the music button to try again.";
+  }, 8000);
+  try {
+    await backgroundSong.play();
+    if (attempt !== playbackAttempt) return;
+    if (!backgroundSong.paused && backgroundSong.readyState >= 2) {
+      updateMusicControl(true);
+    }
+  } catch (error) {
+    if (attempt !== playbackAttempt) return;
+    updateMusicControl(false);
+    musicStatus.textContent = "The song could not play. Use the music button to try again.";
+    console.error("Could not start the anniversary song.", error);
+  }
+}
+
+musicToggle.addEventListener("click", () => {
+  if (backgroundSong.paused) {
+    playBackgroundMusic();
+    return;
+  }
+  playbackAttempt++;
+  backgroundSong.pause();
+  updateMusicControl(false);
+});
+
+backgroundSong.addEventListener("playing", () => updateMusicControl(true));
+backgroundSong.addEventListener("pause", () => {
+  playbackAttempt++;
+  updateMusicControl(false);
+});
+backgroundSong.addEventListener("error", () => {
+  playbackAttempt++;
+  updateMusicControl(false);
+  musicStatus.textContent = "The song file could not be loaded.";
+  console.error("Could not load the anniversary song file.", backgroundSong.error);
+});
+
+function openLetter() {
+  if (letterCard.classList.contains("open")) return;
+  letterCard.classList.remove("pulling");
+  seal.classList.remove("dragging");
+  seal.style.removeProperty("--pull-x");
+  seal.style.removeProperty("--pull-y");
+  letterCard.classList.add("open");
+  seal.setAttribute("aria-expanded", "true");
+  letterMessage.setAttribute("aria-hidden", "false");
+  playBackgroundMusic();
+
+  const storm = document.createElement("div");
+  storm.className = "storm-overlay";
+  loveHearts.appendChild(storm);
+  storm.addEventListener("animationend", () => storm.remove());
+  releaseHearts(document.querySelector(".letter-message p:nth-of-type(2)"), 80, true);
+  releaseFallingHearts(180);
+  releaseFlowers(180);
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    letterMessage.querySelectorAll("p").forEach(paragraph => paragraph.classList.add("delivered"));
+    return;
+  }
+  const messageBounds = letterMessage.getBoundingClientRect();
+  loveBlaster.style.left = `${Math.max(12, Math.min(messageBounds.left + 12, document.documentElement.clientWidth - 132))}px`;
+  loveBlaster.style.top = `${messageBounds.top + 10}px`;
+  loveBlaster.classList.add("visible");
+  setTimeout(() => {
+    loveBlaster.classList.remove("visible");
+    startCupidSequence();
+  }, 5450);
+}
+
+seal.addEventListener("pointerdown", event => {
+  if (letterCard.classList.contains("open") || !event.isPrimary) return;
+  pullStart = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+  seal.classList.add("dragging");
+  seal.setPointerCapture(event.pointerId);
+});
+
+seal.addEventListener("pointermove", event => {
+  if (!pullStart || event.pointerId !== pullStart.pointerId) return;
+  const pullX = event.clientX - pullStart.x;
+  const pullY = event.clientY - pullStart.y;
+  seal.style.setProperty("--pull-x", `${pullX}px`);
+  seal.style.setProperty("--pull-y", `${pullY}px`);
+  letterCard.classList.add("pulling");
+  if (Math.hypot(pullX, pullY) >= 90) {
+    pullStart = null;
+    openLetter();
+  }
+});
+
+function resetRibbonPull() {
+  pullStart = null;
+  if (letterCard.classList.contains("open")) return;
+  letterCard.classList.remove("pulling");
+  seal.classList.remove("dragging");
+  seal.style.removeProperty("--pull-x");
+  seal.style.removeProperty("--pull-y");
+}
+
+seal.addEventListener("pointerup", resetRibbonPull);
+seal.addEventListener("pointercancel", resetRibbonPull);
+seal.addEventListener("click", event => {
+  if (event.detail === 0) openLetter();
+});
+
+const themeButtons = [...document.querySelectorAll(".theme-option")];
+const themeColors = {
+  pink: "#2a090e",
+  gold: "#32220f",
+  dark: "#1a1725",
+  lavender: "#2d1c3c"
+};
+const availableThemes = Object.keys(themeColors);
+
+function applyTheme(theme) {
+  document.body.dataset.theme = theme;
+  themeButtons.forEach(button => {
+    button.setAttribute("aria-pressed", String(button.dataset.themeOption === theme));
+  });
+  document.querySelector('meta[name="theme-color"]').content = themeColors[theme];
+}
+
+try {
+  const savedTheme = localStorage.getItem("anniversary-theme");
+  if (availableThemes.includes(savedTheme)) applyTheme(savedTheme);
+} catch {
+  applyTheme("pink");
+}
+
+themeButtons.forEach(button => {
+  button.addEventListener("click", () => {
+    const theme = button.dataset.themeOption;
+    applyTheme(theme);
+    try {
+      localStorage.setItem("anniversary-theme", theme);
+    } catch {
+      alert("The theme changed, but this browser could not save your preference.");
+    }
+  });
+});
+
+const loveNotes = [
+  "Your smile can brighten even my hardest day.",
+  "Your laugh is my favorite sound.",
+  "You make every place feel more like home.",
+  "You care so deeply for the people you love.",
+  "You make the simplest moments feel special.",
+  "You understand me in ways no one else can.",
+  "Your kindness makes the world softer.",
+  "You make me feel safe enough to be myself.",
+  "You bring warmth wherever you go.",
+  "You make me laugh when I need it most.",
+  "You believe in me, even when I doubt myself.",
+  "Your hugs make everything feel alright.",
+  "You notice the little things that matter.",
+  "You have the most beautiful heart.",
+  "You make ordinary days worth looking forward to.",
+  "You are patient with me, even when I am a handful.",
+  "You make being together feel effortless.",
+  "You inspire me to become a better person.",
+  "You have a way of making everyone feel welcome.",
+  "You make quiet moments feel full.",
+  "You are thoughtful in a hundred little ways.",
+  "You bring out the happiest parts of me.",
+  "Your voice is one of my favorite comforts.",
+  "You make every shared meal taste better.",
+  "You are strong, tender, and wonderfully you.",
+  "You make me feel chosen every day.",
+  "You make even doing nothing together feel perfect.",
+  "You fill our home with warmth.",
+  "You are beautiful in ways that go far beyond what I see.",
+  "You listen with your whole heart.",
+  "You turn small kindnesses into big memories.",
+  "You make me excited for all our tomorrows.",
+  "You bring calm when life feels loud.",
+  "You are my favorite person to tell everything to.",
+  "You make love feel gentle and true.",
+  "You let me be silly without ever making me feel foolish.",
+  "You are generous with your time and your love.",
+  "You make every challenge easier to face beside you.",
+  "You make me proud just by being who you are.",
+  "You are the first person I want to share good news with.",
+  "You make our little routines feel precious.",
+  "You have a gift for making people feel loved.",
+  "You make me grateful for the life we share.",
+  "You are lovely in every mood, every season, every day.",
+  "You hold my hand and somehow steady my whole heart.",
+  "You make me feel lucky in the most everyday ways.",
+  "You care about doing what is right.",
+  "You make the future feel bright.",
+  "You are my comfort, my joy, and my favorite hello.",
+  "I love you simply because you are Habibi."
+];
+let loveNoteIndex = 0;
+const loveNoteButton = document.querySelector(".love-note-box");
+const loveNoteText = document.querySelector(".love-note-text");
+const loveNoteHint = document.querySelector(".love-note-hint");
+const loveHearts = document.querySelector(".love-hearts");
+const loveBlaster = document.querySelector(".love-blaster");
+const cupid = document.querySelector(".cupid");
+
+function releaseShotRibbons(count, origin) {
+  for (let i = 0; i < count; i++) {
+    const ribbon = document.createElement("span");
+    ribbon.className = "shot-ribbon";
+    ribbon.style.left = `${origin.x}px`;
+    ribbon.style.top = `${origin.y}px`;
+    ribbon.style.width = `${8 + Math.random() * 8}px`;
+    ribbon.style.height = `${26 + Math.random() * 34}px`;
+    ribbon.style.setProperty("--shot-x", `${(Math.random() - .5) * 200}px`);
+    ribbon.style.setProperty("--shot-y", `${(Math.random() - .5) * 130}px`);
+    ribbon.style.setProperty("--shot-rotation", `${(Math.random() - .5) * 500}deg`);
+    ribbon.style.animationDelay = `${Math.random() * .14}s`;
+    loveHearts.appendChild(ribbon);
+    ribbon.addEventListener("animationend", () => ribbon.remove());
+  }
+}
+
+function deliverWordsWithArrow(target) {
+  const cupidBounds = cupid.getBoundingClientRect();
+  const targetBounds = target.getBoundingClientRect();
+  const startX = cupidBounds.left + 140;
+  const startY = cupidBounds.top + 54;
+  const endX = targetBounds.left + Math.min(targetBounds.width * .76, targetBounds.width - 18);
+  const endY = targetBounds.top + targetBounds.height / 2;
+  const deltaX = endX - startX;
+  const deltaY = endY - startY;
+  const angle = Math.atan2(deltaY, deltaX) * 180 / Math.PI;
+  const arrow = document.createElement("span");
+  arrow.className = "cupid-arrow";
+  arrow.style.left = `${startX}px`;
+  arrow.style.top = `${startY}px`;
+  arrow.style.transform = `rotate(${angle}deg)`;
+  loveHearts.appendChild(arrow);
+  releaseShotRibbons(9, { x: startX, y: startY });
+  cupid.classList.add("shooting");
+  setTimeout(() => cupid.classList.remove("shooting"), 320);
+
+  requestAnimationFrame(() => {
+    arrow.style.transform = `translate(${deltaX}px, ${deltaY}px) rotate(${angle}deg)`;
+  });
+
+  let landed = false;
+  const landArrow = () => {
+    if (landed) return;
+    landed = true;
+    target.classList.add("delivered");
+    arrow.classList.add("landed");
+    const impact = document.createElement("span");
+    impact.className = "cupid-heart-impact";
+    impact.textContent = "♥";
+    impact.style.left = `${endX}px`;
+    impact.style.top = `${endY - 14}px`;
+    loveHearts.appendChild(impact);
+    impact.addEventListener("animationend", () => impact.remove());
+    setTimeout(() => arrow.remove(), 220);
+  };
+
+  arrow.addEventListener("transitionend", landArrow, { once: true });
+  setTimeout(landArrow, 900);
+}
+
+function startCupidSequence() {
+  const paragraphs = [...letterMessage.querySelectorAll("p")];
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    paragraphs.forEach(paragraph => paragraph.classList.add("delivered"));
+    return;
+  }
+
+  const messageBounds = letterMessage.getBoundingClientRect();
+  const cupidTop = Math.max(12, Math.min(messageBounds.top + messageBounds.height * .38, window.innerHeight - 112));
+  cupid.style.left = "0";
+  cupid.style.top = `${cupidTop}px`;
+  cupid.classList.add("crossing");
+
+  [800, 2250, 3650].forEach((delay, index) => {
+    setTimeout(() => {
+      deliverWordsWithArrow(paragraphs[index]);
+    }, delay);
+  });
+}
+
+function releaseHearts(origin, count, large = false) {
+  const bounds = origin.getBoundingClientRect();
+  const spread = Math.min(260, Math.max(140, window.innerWidth * .44));
+  for (let i = 0; i < count; i++) {
+    const heart = document.createElement("span");
+    heart.className = "love-heart";
+    heart.textContent = i % 4 === 0 ? "♥" : "♡";
+    const size = large ? 54 + Math.random() * 36 : 14 + Math.random() * 18;
+    const startX = large
+      ? bounds.left + Math.random() * bounds.width - size / 2
+      : bounds.left + bounds.width / 2 + (Math.random() - .5) * spread;
+    heart.style.left = `${startX}px`;
+    const startY = large
+      ? bounds.top + Math.random() * bounds.height
+      : bounds.top + bounds.height / 2 + (Math.random() - .5) * 70;
+    heart.style.top = `${startY}px`;
+    heart.style.fontSize = `${size}px`;
+    heart.style.setProperty("--heart-drift", `${(Math.random() - .5) * (large ? 100 : 130)}px`);
+    heart.style.setProperty("--heart-rise-distance", `${Math.max(160, startY + 60)}px`);
+    heart.style.animationDelay = `${Math.random() * .45}s`;
+    loveHearts.appendChild(heart);
+    heart.addEventListener("animationend", () => heart.remove());
+  }
+}
+
+function releaseFlowers(count) {
+  const screenWidth = document.documentElement.clientWidth;
+  for (let i = 0; i < count; i++) {
+    const flower = document.createElement("span");
+    flower.className = "falling-flower";
+    flower.textContent = ["✿", "❀", "✽"][i % 3];
+    flower.style.left = `${Math.random() * screenWidth}px`;
+    flower.style.top = `${Math.random() * window.innerHeight * .55 - window.innerHeight * .2}px`;
+    flower.style.fontSize = `${30 + Math.random() * 30}px`;
+    flower.style.setProperty("--flower-drift", `${(Math.random() - .5) * 180}px`);
+    flower.style.animationDuration = `${3.4 + Math.random() * 1.4}s`;
+    flower.style.animationDelay = `${Math.random() * .55}s`;
+    loveHearts.appendChild(flower);
+    flower.addEventListener("animationend", () => flower.remove());
+  }
+}
+
+function releaseFallingHearts(count) {
+  const screenWidth = document.documentElement.clientWidth;
+  for (let i = 0; i < count; i++) {
+    const heart = document.createElement("span");
+    heart.className = "falling-heart";
+    heart.textContent = i % 3 === 0 ? "♥" : "♡";
+    heart.style.left = `${Math.random() * screenWidth}px`;
+    heart.style.top = `${Math.random() * window.innerHeight * .55 - window.innerHeight * .2}px`;
+    heart.style.fontSize = `${24 + Math.random() * 30}px`;
+    heart.style.setProperty("--fall-drift", `${(Math.random() - .5) * 200}px`);
+    heart.style.animationDuration = `${3.2 + Math.random() * 1.5}s`;
+    heart.style.animationDelay = `${Math.random() * .6}s`;
+    loveHearts.appendChild(heart);
+    heart.addEventListener("animationend", () => heart.remove());
+  }
+}
+
+loveNoteButton.addEventListener("click", () => {
+  const reasonNumber = loveNoteIndex + 1;
+  loveNoteText.textContent = loveNotes[loveNoteIndex];
+  loveNoteHint.textContent = `Reason ${reasonNumber} of ${loveNotes.length} · tap for another`;
+  loveNoteIndex = (loveNoteIndex + 1) % loveNotes.length;
+
+  releaseHearts(loveNoteButton, 14);
+});
