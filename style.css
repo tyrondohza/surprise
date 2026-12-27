@@ -75,11 +75,13 @@ body[data-theme="gold"] {
 body[data-theme="dark"] {
   --wine: #393449;
   --wine-dark: #111018;
-  --rose: #b09add;
+  --rose: #6b4d91;
   --blush: #d3c5f5;
   --cream: #eeebf6;
   --paper: #292637;
-  --ink: #f0edf8;
+  --ink: #30283b;
+  --cover-text: #f0edf8;
+  --cover-accent: #d3c5f5;
   --hero-start: #30283e;
   --hero-mid: #1a1725;
   --hero-end: #0c0b12;
@@ -642,6 +644,7 @@ button { cursor: pointer; }
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  color: var(--cover-text, var(--ink));
   background:
     linear-gradient(var(--cover-glaze), var(--cover-glaze)),
     repeating-linear-gradient(45deg, transparent 0 8px, var(--cover-stripe) 8px 9px);
@@ -692,7 +695,7 @@ button { cursor: pointer; }
 .letter-cover span {
   position: relative;
   z-index: 2;
-  color: var(--rose);
+  color: var(--cover-accent, var(--rose));
   font-size: 9px;
   letter-spacing: 3px;
   text-transform: uppercase;
@@ -812,9 +815,9 @@ button { cursor: pointer; }
   transform: translateY(0);
 }
 
-.letter-card.open .letter-message p.delivered {
-  animation: word-shot .78s cubic-bezier(.16,.76,.28,1) both;
-}
+.letter-message p.words-prepared { opacity: 1; }
+.letter-word { display: inline-block; opacity: 0; }
+.letter-word.delivered { animation: word-shot .62s cubic-bezier(.16,.76,.28,1) both; }
 
 .love-blaster {
   position: fixed;
@@ -897,10 +900,49 @@ button { cursor: pointer; }
   transform: translateX(0);
 }
 
+.cupid-boy { top: 0; left: 0; }
+.cupid-girl { top: 0; right: 0; }
+
 .cupid.crossing {
   opacity: 1;
-  animation: cupid-cross-screen 6.3s linear forwards;
+  animation: cupid-cross-screen 4.8s linear forwards;
 }
+
+.cupid-girl.crossing { animation-name: cupid-cross-screen-reverse; }
+.cupid-boy.reuniting { opacity: 1; animation: cupid-boy-reunion .9s ease-out forwards; }
+.cupid-girl.reuniting { opacity: 1; animation: cupid-girl-reunion .9s ease-out forwards; }
+
+.cupid.bowing .cupid-art {
+  animation: cupid-bow .9s ease-in-out forwards;
+  transform-origin: 50% 72%;
+}
+
+.cupid-girl.bowing .cupid-art { animation-name: cupid-girl-bow; }
+.cupid-boy.kissing .cupid-art { animation: cupid-boy-kiss .65s ease-in-out forwards; }
+.cupid-girl.kissing .cupid-art { animation: cupid-girl-kiss .65s ease-in-out forwards; }
+
+.cupid-girl .cupid-art { transform: scaleX(-1); }
+.cupid-girl .cupid-shot-glow { right: auto; left: 3px; }
+.cupid-girl .cupid-toga { fill: #cf6797; stroke: #873e6b; }
+.cupid-girl .cupid-sash { stroke: #ffe0e8; }
+.cupid-girl .cupid-hair,
+.cupid-girl .cupid-hair-flow { fill: #7f3f5c; stroke: #59283f; }
+.cupid-girl .cupid-curl { stroke: #f6c2d7; }
+.cupid-girl .cupid-hair-flower { fill: #fff0aa; stroke: #d4974f; stroke-width: 1.5; }
+
+.cupid-kiss {
+  position: fixed;
+  z-index: 34;
+  left: 50%;
+  font-size: 42px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) scale(.3);
+  filter: drop-shadow(0 0 12px var(--heading-glow));
+}
+
+.cupid-kiss.visible { animation: cupid-kiss 1.8s ease-in-out forwards; }
+.cupid.disappearing { opacity: 0; transition: opacity .85s ease; }
 
 .cupid-art {
   position: absolute;
@@ -1023,17 +1065,19 @@ button { cursor: pointer; }
 
 .letter-message p {
   margin: 8px 0;
+  color: var(--ink);
   font-family: "Cormorant Garamond", serif;
   font-size: clamp(18px, 2.2vw, 22px);
+  font-weight: 500;
   line-height: 1.55;
-  text-shadow: 0 0 9px var(--text-glow);
+  text-shadow: 0 0 1px var(--ink), 0 0 5px var(--heading-glow), 0 0 14px var(--heading-glow), 0 0 28px var(--heading-glow), 0 0 42px var(--text-glow);
 }
 
 .letter-message .letter-greeting {
   color: var(--rose);
   font-size: 30px;
   font-style: italic;
-  text-shadow: 0 0 12px var(--heading-glow), 0 0 25px var(--text-glow);
+  text-shadow: 0 0 1px var(--ink), 0 0 6px var(--heading-glow), 0 0 16px var(--heading-glow), 0 0 32px var(--heading-glow), 0 0 44px var(--text-glow);
 }
 
 .letter-message .letter-signature {
@@ -1041,7 +1085,11 @@ button { cursor: pointer; }
   font-style: italic;
 }
 
-.letter-signature span { display: block; color: var(--rose); }
+.letter-signature span {
+  display: block;
+  color: var(--rose);
+  text-shadow: 0 0 1px var(--ink), 0 0 6px var(--heading-glow), 0 0 16px var(--heading-glow), 0 0 32px var(--heading-glow), 0 0 44px var(--text-glow);
+}
 
 .love-notes {
   position: relative;
@@ -1356,6 +1404,39 @@ footer {
   from { transform: translateX(-160px); }
   to { transform: translateX(calc(100vw + 160px)); }
 }
+@keyframes cupid-cross-screen-reverse {
+  from { transform: translateX(160px); }
+  to { transform: translateX(calc(-100vw - 160px)); }
+}
+@keyframes cupid-boy-reunion {
+  from { transform: translateX(calc(100vw + 160px)); }
+  to { transform: translateX(calc(50vw - 140px)); }
+}
+@keyframes cupid-girl-reunion {
+  from { transform: translateX(calc(-100vw - 160px)); }
+  to { transform: translateX(calc(140px - 50vw)); }
+}
+@keyframes cupid-bow {
+  0% { transform: rotate(0) translateY(0); }
+  45% { transform: rotate(9deg) translateY(5px); }
+  75%, 100% { transform: rotate(22deg) translateY(10px); }
+}
+@keyframes cupid-girl-bow {
+  0% { transform: scaleX(-1); }
+  45% { transform: rotate(-9deg) translateY(5px) scaleX(-1); }
+  75%, 100% { transform: rotate(-22deg) translateY(10px) scaleX(-1); }
+}
+@keyframes cupid-boy-kiss {
+  to { transform: translateX(22px) rotate(7deg); }
+}
+@keyframes cupid-girl-kiss {
+  to { transform: translateX(-22px) rotate(-7deg) scaleX(-1); }
+}
+@keyframes cupid-kiss {
+  0% { opacity: 0; transform: translateX(-50%) scale(.3); }
+  18%, 72% { opacity: 1; transform: translate(-50%, -10px) scale(1.12); }
+  100% { opacity: 0; transform: translate(-50%, -38px) scale(1.35); }
+}
 @keyframes ready-arrow-fire {
   0% { opacity: 1; }
   45%, 100% { opacity: 0; }
@@ -1466,5 +1547,6 @@ footer {
   .seal { transition: none !important; }
   .letter-card.open .letter-message { opacity: 1; transform: none; }
   .letter-card.open .letter-message p { animation: none !important; opacity: 1; transform: none; }
+  .letter-word { animation: none !important; opacity: 1; transform: none; }
   .shot-ribbon { display: none; }
 }

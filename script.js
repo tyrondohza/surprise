@@ -236,7 +236,8 @@ const loveNoteText = document.querySelector(".love-note-text");
 const loveNoteHint = document.querySelector(".love-note-hint");
 const loveHearts = document.querySelector(".love-hearts");
 const loveBlaster = document.querySelector(".love-blaster");
-const cupid = document.querySelector(".cupid");
+const cupids = [...document.querySelectorAll(".cupid")];
+const cupidKiss = document.querySelector(".cupid-kiss");
 
 function releaseShotRibbons(count, origin) {
   for (let i = 0; i < count; i++) {
@@ -255,10 +256,47 @@ function releaseShotRibbons(count, origin) {
   }
 }
 
-function deliverWordsWithArrow(target) {
-  const cupidBounds = cupid.getBoundingClientRect();
+function prepareCupidWordGroups(paragraphs) {
+  const wordsPerArrow = 24;
+  const groups = [];
+
+  paragraphs.forEach(paragraph => {
+    const walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT);
+    const textNodes = [];
+    while (walker.nextNode()) textNodes.push(walker.currentNode);
+
+    const words = [];
+    textNodes.forEach(textNode => {
+      const replacement = document.createDocumentFragment();
+      const pieces = textNode.textContent.match(/\s+|\S+/g) || [];
+      pieces.forEach(piece => {
+        if (/^\s+$/.test(piece)) {
+          replacement.appendChild(document.createTextNode(piece));
+        } else {
+          const word = document.createElement("span");
+          word.className = "letter-word";
+          word.textContent = piece;
+          replacement.appendChild(word);
+          words.push(word);
+        }
+      });
+      textNode.parentNode.replaceChild(replacement, textNode);
+    });
+
+    paragraph.classList.add("words-prepared");
+    for (let index = 0; index < words.length; index += wordsPerArrow) {
+      groups.push(words.slice(index, index + wordsPerArrow));
+    }
+  });
+
+  return groups;
+}
+
+function deliverWordsWithArrow(archer, words, onLand = () => {}) {
+  const cupidBounds = archer.getBoundingClientRect();
+  const target = words[words.length - 1];
   const targetBounds = target.getBoundingClientRect();
-  const startX = cupidBounds.left + 140;
+  const startX = cupidBounds.left + (archer.classList.contains("cupid-girl") ? 28 : 140);
   const startY = cupidBounds.top + 54;
   const endX = targetBounds.left + Math.min(targetBounds.width * .76, targetBounds.width - 18);
   const endY = targetBounds.top + targetBounds.height / 2;
@@ -272,8 +310,8 @@ function deliverWordsWithArrow(target) {
   arrow.style.transform = `rotate(${angle}deg)`;
   loveHearts.appendChild(arrow);
   releaseShotRibbons(9, { x: startX, y: startY });
-  cupid.classList.add("shooting");
-  setTimeout(() => cupid.classList.remove("shooting"), 320);
+  archer.classList.add("shooting");
+  setTimeout(() => archer.classList.remove("shooting"), 320);
 
   requestAnimationFrame(() => {
     arrow.style.transform = `translate(${deltaX}px, ${deltaY}px) rotate(${angle}deg)`;
@@ -283,7 +321,7 @@ function deliverWordsWithArrow(target) {
   const landArrow = () => {
     if (landed) return;
     landed = true;
-    target.classList.add("delivered");
+    words.forEach(word => word.classList.add("delivered"));
     arrow.classList.add("landed");
     const impact = document.createElement("span");
     impact.className = "cupid-heart-impact";
@@ -293,6 +331,7 @@ function deliverWordsWithArrow(target) {
     loveHearts.appendChild(impact);
     impact.addEventListener("animationend", () => impact.remove());
     setTimeout(() => arrow.remove(), 220);
+    onLand();
   };
 
   arrow.addEventListener("transitionend", landArrow, { once: true });
@@ -302,21 +341,73 @@ function deliverWordsWithArrow(target) {
 function startCupidSequence() {
   const paragraphs = [...letterMessage.querySelectorAll("p")];
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    paragraphs.forEach(paragraph => paragraph.classList.add("delivered"));
     return;
   }
 
+  const arrowGroups = prepareCupidWordGroups(paragraphs);
+  let nextGroup = 0;
   const messageBounds = letterMessage.getBoundingClientRect();
   const cupidTop = Math.max(12, Math.min(messageBounds.top + messageBounds.height * .38, window.innerHeight - 112));
-  cupid.style.left = "0";
-  cupid.style.top = `${cupidTop}px`;
-  cupid.classList.add("crossing");
+  cupids.forEach(cupid => { cupid.style.top = `${cupidTop}px`; });
+  cupidKiss.style.top = `${Math.min(cupidTop + 20, window.innerHeight - 54)}px`;
 
-  [800, 2250, 3650].forEach((delay, index) => {
+  const celebrateCupids = () => {
+    cupids.forEach(cupid => {
+      cupid.classList.remove("crossing");
+      void cupid.offsetWidth;
+      cupid.classList.add("reuniting");
+    });
     setTimeout(() => {
-      deliverWordsWithArrow(paragraphs[index]);
-    }, delay);
-  });
+      cupids.forEach(cupid => cupid.classList.add("kissing"));
+      cupidKiss.classList.add("visible");
+    }, 900);
+    setTimeout(() => {
+      cupidKiss.classList.remove("visible");
+      cupids.forEach(cupid => {
+        cupid.classList.remove("kissing");
+        cupid.classList.add("bowing");
+      });
+    }, 2700);
+    setTimeout(() => {
+      cupids.forEach(cupid => cupid.classList.add("disappearing"));
+      setTimeout(() => {
+        cupids.forEach(cupid => cupid.classList.remove("reuniting", "kissing", "bowing", "disappearing"));
+      }, 850);
+    }, 3500);
+  };
+
+  const startCrossing = () => {
+    cupids.forEach(cupid => {
+      cupid.classList.remove("crossing");
+      void cupid.offsetWidth;
+      cupid.classList.add("crossing");
+    });
+    let volleysThisCrossing = 0;
+
+    const shootNextVolley = () => {
+      if (nextGroup >= arrowGroups.length || volleysThisCrossing >= 3) return;
+      volleysThisCrossing++;
+      let arrowsToLand = Math.min(cupids.length, arrowGroups.length - nextGroup);
+      cupids.forEach(archer => {
+        if (nextGroup >= arrowGroups.length) return;
+        const words = arrowGroups[nextGroup++];
+        deliverWordsWithArrow(archer, words, () => {
+          arrowsToLand--;
+          if (arrowsToLand === 0 && nextGroup < arrowGroups.length && volleysThisCrossing < 3) {
+            setTimeout(shootNextVolley, 80);
+          }
+        });
+      });
+    };
+
+    setTimeout(shootNextVolley, 800);
+    setTimeout(() => {
+      if (nextGroup < arrowGroups.length) startCrossing();
+      else celebrateCupids();
+    }, 4800);
+  };
+
+  if (arrowGroups.length) startCrossing();
 }
 
 function releaseHearts(origin, count, large = false) {
@@ -379,9 +470,8 @@ function releaseFallingHearts(count) {
 }
 
 loveNoteButton.addEventListener("click", () => {
-  const reasonNumber = loveNoteIndex + 1;
   loveNoteText.textContent = loveNotes[loveNoteIndex];
-  loveNoteHint.textContent = `Reason ${reasonNumber} of ${loveNotes.length} · tap for another`;
+  loveNoteHint.textContent = "and another whenever you like";
   loveNoteIndex = (loveNoteIndex + 1) % loveNotes.length;
 
   releaseHearts(loveNoteButton, 14);
