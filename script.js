@@ -4,6 +4,8 @@ const letterMessage = document.querySelector(".letter-message");
 const backgroundSong = document.querySelector("#anniversary-song");
 const musicToggle = document.querySelector(".music-toggle");
 const musicToggleLabel = document.querySelector(".music-toggle-label");
+const letterMusicToggle = document.querySelector(".letter-song-toggle");
+const letterMusicToggleLabel = document.querySelector(".letter-song-label");
 const musicStatus = document.querySelector("#music-status");
 let pullStart = null;
 let playbackAttempt = 0;
@@ -17,13 +19,19 @@ function updateMusicControl(isPlaying) {
   musicToggle.setAttribute("aria-pressed", String(isPlaying));
   musicToggle.setAttribute("aria-label", isPlaying ? "Pause the anniversary song" : "Play the anniversary song");
   musicToggleLabel.textContent = isPlaying ? "Pause our song" : "Play our song";
+  letterMusicToggle.setAttribute("aria-busy", "false");
+  letterMusicToggle.setAttribute("aria-pressed", String(isPlaying));
+  letterMusicToggle.setAttribute("aria-label", isPlaying ? "Pause the anniversary song" : "Play the anniversary song");
+  letterMusicToggleLabel.textContent = isPlaying ? "Pause our song" : "Play our song";
   musicStatus.textContent = isPlaying ? "The anniversary song is playing." : "The anniversary song is paused.";
 }
 
 async function playBackgroundMusic() {
-  if (!backgroundSong.canPlayType('audio/mp4; codecs="mp4a.40.2"')) {
+  const canPlaySource = [...backgroundSong.querySelectorAll("source")]
+    .some(source => backgroundSong.canPlayType(source.type));
+  if (!canPlaySource) {
     updateMusicControl(false);
-    musicStatus.textContent = "This browser cannot play the M4A song. Try opening the page in a browser with AAC audio support.";
+    musicStatus.textContent = "This browser cannot play the supplied song formats.";
     return;
   }
   const attempt = ++playbackAttempt;
@@ -31,6 +39,10 @@ async function playBackgroundMusic() {
   musicToggle.setAttribute("aria-pressed", "false");
   musicToggle.setAttribute("aria-label", "Starting the anniversary song");
   musicToggleLabel.textContent = "Starting...";
+  letterMusicToggle.setAttribute("aria-busy", "true");
+  letterMusicToggle.setAttribute("aria-pressed", "false");
+  letterMusicToggle.setAttribute("aria-label", "Starting the anniversary song");
+  letterMusicToggleLabel.textContent = "Starting...";
   musicStatus.textContent = "Starting the anniversary song.";
   playbackTimeout = setTimeout(() => {
     if (attempt !== playbackAttempt || backgroundSong.readyState >= 2) return;
@@ -53,7 +65,7 @@ async function playBackgroundMusic() {
   }
 }
 
-musicToggle.addEventListener("click", () => {
+function toggleBackgroundMusic() {
   if (backgroundSong.paused) {
     playBackgroundMusic();
     return;
@@ -61,7 +73,10 @@ musicToggle.addEventListener("click", () => {
   playbackAttempt++;
   backgroundSong.pause();
   updateMusicControl(false);
-});
+}
+
+musicToggle.addEventListener("click", toggleBackgroundMusic);
+letterMusicToggle.addEventListener("click", toggleBackgroundMusic);
 
 backgroundSong.addEventListener("playing", () => updateMusicControl(true));
 backgroundSong.addEventListener("pause", () => {
@@ -84,7 +99,6 @@ function openLetter() {
   letterCard.classList.add("open");
   seal.setAttribute("aria-expanded", "true");
   letterMessage.setAttribute("aria-hidden", "false");
-  playBackgroundMusic();
 
   const storm = document.createElement("div");
   storm.className = "storm-overlay";
@@ -138,9 +152,7 @@ function resetRibbonPull() {
 
 seal.addEventListener("pointerup", resetRibbonPull);
 seal.addEventListener("pointercancel", resetRibbonPull);
-seal.addEventListener("click", event => {
-  if (event.detail === 0) openLetter();
-});
+seal.addEventListener("click", openLetter);
 
 const themeButtons = [...document.querySelectorAll(".theme-option")];
 const themeColors = {
@@ -476,3 +488,201 @@ loveNoteButton.addEventListener("click", () => {
 
   releaseHearts(loveNoteButton, 14);
 });
+
+const scratchSection = document.querySelector(".scratch-reveal");
+const scratchCard = document.querySelector(".scratch-card");
+const scratchCanvas = document.querySelector(".scratch-foil");
+const scratchContext = scratchCanvas.getContext("2d", { willReadFrequently: true });
+const scratchMessage = document.querySelector("#scratch-message");
+const scratchInstruction = document.querySelector("#scratch-instruction");
+const scratchRevealButton = document.querySelector(".scratch-reveal-button");
+const scratchStatus = document.querySelector("#scratch-status");
+let isScratching = false;
+let scratchPoint = null;
+let scratchMoveCount = 0;
+let scratchRevealed = false;
+
+function paintScratchFoil() {
+  const bounds = scratchCard.getBoundingClientRect();
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+  const width = Math.max(1, Math.round(bounds.width * pixelRatio));
+  const height = Math.max(1, Math.round(bounds.height * pixelRatio));
+  scratchCanvas.width = width;
+  scratchCanvas.height = height;
+  scratchContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+
+  const foil = scratchContext.createLinearGradient(0, 0, bounds.width, bounds.height);
+  foil.addColorStop(0, "#ad774b");
+  foil.addColorStop(.28, "#f5dfa8");
+  foil.addColorStop(.55, "#c89a61");
+  foil.addColorStop(.78, "#f7e7bd");
+  foil.addColorStop(1, "#aa754d");
+  scratchContext.fillStyle = foil;
+  scratchContext.fillRect(0, 0, bounds.width, bounds.height);
+
+  scratchContext.textAlign = "center";
+  scratchContext.textBaseline = "middle";
+  scratchContext.fillStyle = "rgba(255,255,255,.72)";
+  scratchContext.font = "16px Georgia, serif";
+  for (let index = 0; index < 24; index++) {
+    const x = Math.random() * bounds.width;
+    const y = Math.random() * bounds.height;
+    scratchContext.fillText(index % 3 === 0 ? "✦" : "✧", x, y);
+  }
+  scratchContext.fillStyle = "#573b2c";
+  scratchContext.shadowColor = "rgba(255,255,255,.65)";
+  scratchContext.shadowBlur = 8;
+  scratchContext.font = "600 12px sans-serif";
+  scratchContext.fillText("SCRATCH TO REVEAL", bounds.width / 2, bounds.height / 2 - 9);
+  scratchContext.font = "italic 15px Georgia, serif";
+  scratchContext.fillText("a little wish, just for you", bounds.width / 2, bounds.height / 2 + 17);
+  scratchContext.shadowBlur = 0;
+}
+
+function revealScratchMessage() {
+  if (scratchRevealed) return;
+  scratchRevealed = true;
+  isScratching = false;
+  scratchSection.classList.add("revealed");
+  scratchMessage.setAttribute("aria-hidden", "false");
+  scratchInstruction.textContent = "A little wish, uncovered with love.";
+  scratchRevealButton.textContent = "Your wish is revealed";
+  scratchRevealButton.disabled = true;
+  scratchStatus.textContent = "Your secret anniversary wish has been revealed.";
+}
+
+function checkScratchProgress() {
+  const pixels = scratchContext.getImageData(0, 0, scratchCanvas.width, scratchCanvas.height).data;
+  let cleared = 0;
+  let sampled = 0;
+  for (let index = 3; index < pixels.length; index += 48) {
+    if (pixels[index] < 32) cleared++;
+    sampled++;
+  }
+  if (sampled && cleared / sampled >= .32) revealScratchMessage();
+}
+
+function scratchAt(event) {
+  const bounds = scratchCanvas.getBoundingClientRect();
+  const point = { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+  scratchContext.globalCompositeOperation = "destination-out";
+  scratchContext.lineWidth = 42;
+  scratchContext.lineCap = "round";
+  scratchContext.lineJoin = "round";
+  scratchContext.beginPath();
+  if (scratchPoint) {
+    scratchContext.moveTo(scratchPoint.x, scratchPoint.y);
+    scratchContext.lineTo(point.x, point.y);
+    scratchContext.stroke();
+  }
+  scratchContext.beginPath();
+  scratchContext.arc(point.x, point.y, 21, 0, Math.PI * 2);
+  scratchContext.fill();
+  scratchPoint = point;
+
+  scratchMoveCount++;
+  if (scratchMoveCount % 8 === 0) checkScratchProgress();
+}
+
+if (scratchContext) {
+  paintScratchFoil();
+  scratchCanvas.addEventListener("pointerdown", event => {
+    if (scratchRevealed || !event.isPrimary) return;
+    event.preventDefault();
+    isScratching = true;
+    scratchPoint = null;
+    scratchCanvas.setPointerCapture(event.pointerId);
+    scratchAt(event);
+  });
+  scratchCanvas.addEventListener("pointermove", event => {
+    if (isScratching && event.isPrimary) scratchAt(event);
+  });
+  scratchCanvas.addEventListener("pointerup", () => {
+    isScratching = false;
+    scratchPoint = null;
+    checkScratchProgress();
+  });
+  scratchCanvas.addEventListener("pointercancel", () => {
+    isScratching = false;
+    scratchPoint = null;
+  });
+} else {
+  scratchCanvas.hidden = true;
+  scratchInstruction.textContent = "Use the button below to reveal your wish.";
+}
+
+scratchRevealButton.addEventListener("click", revealScratchMessage);
+
+const readingRibbon = document.querySelector(".reading-ribbon");
+let scrollUpdatePending = false;
+
+function updateReadingRibbon() {
+  if (scrollUpdatePending) return;
+  scrollUpdatePending = true;
+  requestAnimationFrame(() => {
+    const scrollableHeight = document.documentElement.scrollHeight - window.innerHeight;
+    const progress = scrollableHeight > 0
+      ? Math.min(100, Math.max(0, window.scrollY / scrollableHeight * 100))
+      : 0;
+    const roundedProgress = Math.round(progress);
+    readingRibbon.style.setProperty("--scroll-progress", `${progress}%`);
+    readingRibbon.setAttribute("aria-valuenow", String(roundedProgress));
+    readingRibbon.setAttribute("aria-valuetext", `${roundedProgress}% of page read`);
+    readingRibbon.classList.toggle("is-visible", roundedProgress > 0);
+    scrollUpdatePending = false;
+  });
+}
+
+window.addEventListener("scroll", updateReadingRibbon, { passive: true });
+window.addEventListener("resize", updateReadingRibbon);
+updateReadingRibbon();
+
+const constellationStars = [...document.querySelectorAll(".constellation-star")];
+const constellationDate = document.querySelector(".constellation-memory-date");
+const constellationMemory = document.querySelector(".constellation-memory-copy");
+
+constellationStars.forEach(star => {
+  star.addEventListener("click", () => {
+    constellationStars.forEach(option => {
+      option.setAttribute("aria-pressed", String(option === star));
+    });
+    constellationDate.textContent = star.dataset.date;
+    constellationMemory.textContent = star.dataset.memory;
+  });
+});
+
+const surpriseCover = document.querySelector(".surprise-cover");
+const surpriseCoverButton = document.querySelector(".surprise-cover-open");
+const pageContent = document.querySelector("#page-content");
+const pageFooter = document.querySelector("footer");
+const pageFocusTarget = document.querySelector(".hero h1");
+let pageRevealed = false;
+
+function finishPageReveal() {
+  surpriseCover.hidden = true;
+  document.body.classList.remove("surprise-locked");
+  pageContent.inert = false;
+  pageContent.removeAttribute("aria-hidden");
+  pageFooter.inert = false;
+  pageFooter.removeAttribute("aria-hidden");
+  window.scrollTo(0, 0);
+  pageFocusTarget.focus({ preventScroll: true });
+  updateReadingRibbon();
+}
+
+function revealWholePage() {
+  if (pageRevealed) return;
+  pageRevealed = true;
+  surpriseCoverButton.disabled = true;
+  surpriseCoverButton.textContent = "Opening...";
+  surpriseCover.classList.add("is-opening");
+
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    finishPageReveal();
+    return;
+  }
+  setTimeout(finishPageReveal, 650);
+}
+
+surpriseCoverButton.addEventListener("click", revealWholePage);
+surpriseCoverButton.focus({ preventScroll: true });

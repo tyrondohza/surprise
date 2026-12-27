@@ -8,10 +8,26 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=DM+Sans:wght@400;500;600&family=Italiana&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=boy-girl-cupids-glow-v2">
+  <link rel="stylesheet" href="style.css?v=dark-theme-text-contrast-v1">
 </head>
-<body data-theme="pink">
+<body class="surprise-locked" data-theme="pink">
   <div class="grain" aria-hidden="true"></div>
+  <div class="page-edge-frame" aria-hidden="true"></div>
+  <section class="surprise-cover" role="dialog" aria-modal="true" aria-labelledby="surprise-cover-title">
+    <div class="surprise-cover-card">
+      <p class="surprise-cover-kicker">For someone very special</p>
+      <span class="surprise-cover-heart" aria-hidden="true">♡</span>
+      <h1 id="surprise-cover-title">Your anniversary surprise</h1>
+      <p class="surprise-cover-copy">A letter, a wish, and little moments made just for you.</p>
+      <button class="surprise-cover-open" type="button">Open everything</button>
+      <span class="surprise-cover-hint">Tap once to unwrap the whole page</span>
+    </div>
+  </section>
+  <div class="reading-ribbon" role="progressbar" aria-label="Page reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0% of page read">
+    <span class="reading-ribbon-bow" aria-hidden="true">♡</span>
+    <span class="reading-ribbon-track" aria-hidden="true"><span class="reading-ribbon-fill"></span></span>
+    <span class="reading-ribbon-heart" aria-hidden="true">♥</span>
+  </div>
   <div class="screen-motion" aria-hidden="true">
     <span class="motion-heart motion-heart-one">♡</span>
     <span class="motion-heart motion-heart-two">♥</span>
@@ -86,10 +102,11 @@
     <span class="cupid-kiss" aria-hidden="true">💋</span>
   </div>
   <audio id="anniversary-song" loop preload="metadata">
+    <source src="my_everything_anniversary.mp3" type="audio/mpeg">
     <source src="chris_grey_my_everything_lyrics_aac_38625.m4a" type="audio/mp4">
   </audio>
   <span class="visually-hidden" id="music-status" role="status" aria-live="polite"></span>
-  <main>
+  <main id="page-content" tabindex="-1" inert aria-hidden="true">
     <section class="hero" id="top">
       <span class="ribbon-bow ribbon-hero" aria-hidden="true"><i></i></span>
       <nav class="nav" aria-label="Main navigation">
@@ -130,7 +147,7 @@
 
       <div class="hero-content">
         <p class="eyebrow">Happy Anniversary</p>
-        <h1>To my favorite<br><em>person, always.</em></h1>
+        <h1 tabindex="-1">To my favorite<br><em>person, always.</em></h1>
         <p class="hero-copy">Every ordinary moment has been beautiful because I’ve lived it with you.</p>
         <a class="scroll-cue" href="#letter" aria-label="Open our letter">
           <span>Open our letter</span>
@@ -151,27 +168,99 @@
         <p class="section-kicker">A note for you</p>
       </div>
 
-      <article class="letter-card">
-        <button class="seal" type="button" aria-label="Drag the bow to untie and open the love letter, or press Enter" aria-expanded="false">
+      <article class="letter-card romantic-glow-frame">
+        <button class="seal" type="button" aria-label="Click or drag the bow to untie and open the love letter" aria-expanded="false">
           <span class="letter-bow" aria-hidden="true"><i></i><i></i><b></b></span>
         </button>
         <div class="letter-cover">
           <p>Habibi,</p>
-          <span>Drag the bow to stretch the ribbon</span>
+          <span>Click or drag the bow to open</span>
         </div>
         <div class="letter-message" aria-hidden="true">
+          <span class="letter-margin-note letter-margin-note-left" aria-hidden="true">my favorite day <span>♡</span></span>
+          <span class="letter-margin-note letter-margin-note-right" aria-hidden="true">still choosing you <span>✧</span></span>
           <p class="letter-greeting">Habibi,</p>
           <p>I love you more deeply than words can ever say. You are my safest place, my greatest joy, and the kindest heart I know. You fill my days with laughter, warmth, and a quiet sense of home. Thank you for believing in me and loving me as I am. I treasure the little things we share: the conversations that stretch late into the night, the smiles across a room, the comfort of your hand in mine, and every ordinary day made special simply because we face it together. Your patience, courage, and generous heart inspire me to become a better partner and a better man. When life feels heavy, knowing we can lean on each other makes every challenge seem possible. I want to celebrate your dreams as fiercely as my own, show up for you in quiet ways and in the biggest moments, and keep building a life that feels safe, kind, and full of laughter. Wherever the years take us, I hope our home will always be a place for honest conversations, silly jokes, gentle forgiveness, and hands reaching for each other. Thank you for making love feel both like a grand adventure and the simplest comfort. Through every new chapter, I want to keep growing beside you, making you laugh, listening closely, and showing you how much you mean to me. I’m grateful for every moment with you, and I’ll keep choosing you, cherishing you, and loving you more with every tomorrow. I am proud of the life we are making, and excited for every memory still waiting for us. You are my favorite part of every story, and my forever will always begin with you.</p>
           <p class="letter-signature">Forever yours, <span>From your loving husband, with all my heart</span></p>
+          <div class="letter-song-action">
+            <button class="letter-song-toggle" type="button" aria-label="Play the anniversary song" aria-pressed="false" aria-busy="false">
+              <span class="letter-song-sparkle" aria-hidden="true">✦</span>
+              <span class="letter-song-icon" aria-hidden="true">♫</span>
+              <span class="letter-song-label">Play our song</span>
+              <span class="letter-song-sparkle" aria-hidden="true">✦</span>
+            </button>
+            <span class="letter-song-caption">A little soundtrack for our love story</span>
+          </div>
         </div>
       </article>
     </section>
+
+    <div class="ornamental-divider ornamental-divider--cream" aria-hidden="true">
+      <span>❧</span><i></i><b>✧</b><i></i><span>❧</span>
+      <span class="transition-petal transition-petal-left">❀</span>
+      <span class="transition-petal transition-petal-center">✿</span>
+      <span class="transition-petal transition-petal-right">❀</span>
+    </div>
+
+    <section class="scratch-reveal" aria-labelledby="scratch-reveal-title">
+      <p class="section-kicker">One more little secret</p>
+      <h2 id="scratch-reveal-title">A wish for us</h2>
+      <div class="scratch-card romantic-glow-frame">
+        <div class="scratch-message" id="scratch-message" aria-hidden="true">
+          <span class="scratch-message-label">My anniversary wish</span>
+          <p>May every year bring us more laughter, gentle days, and little adventures. Wherever life takes us, I hope we keep choosing each other—today, tomorrow, and always.</p>
+          <span class="scratch-message-flourish" aria-hidden="true">❦</span>
+        </div>
+        <canvas class="scratch-foil" aria-hidden="true"></canvas>
+      </div>
+      <p class="scratch-instruction" id="scratch-instruction">Rub the golden foil to uncover your wish</p>
+      <button class="scratch-reveal-button" type="button" aria-controls="scratch-message">Reveal my wish</button>
+      <span class="visually-hidden" id="scratch-status" role="status" aria-live="polite"></span>
+    </section>
+
+    <section class="memory-constellation" aria-labelledby="constellation-title">
+      <p class="section-kicker">Our story, written in stars</p>
+      <h2 id="constellation-title">Moments that shine</h2>
+      <div class="constellation-map" role="group" aria-label="Choose a relationship milestone">
+        <svg class="constellation-lines" viewBox="0 0 700 230" aria-hidden="true">
+          <path d="M56 157 184 91 318 146 454 66 636 119"></path>
+          <path d="m184 91 72-56m62 111 88 47m48-181 66 54"></path>
+        </svg>
+        <button class="constellation-star constellation-star-one" type="button" aria-pressed="false" aria-label="Reveal memory: The day we met" data-date="The day we met" data-memory="The little moment that began our favorite story.">
+          <span class="star-point" aria-hidden="true">✦</span><span class="star-caption">Our beginning</span>
+        </button>
+        <button class="constellation-star constellation-star-two" type="button" aria-pressed="false" aria-label="Reveal memory: Our first date" data-date="Our first date" data-memory="The day being together became our favorite plan.">
+          <span class="star-point" aria-hidden="true">✦</span><span class="star-caption">First date</span>
+        </button>
+        <button class="constellation-star constellation-star-three" type="button" aria-pressed="false" aria-label="Reveal memory: Our first trip" data-date="Our first trip" data-memory="A new place, a hundred little memories, and us.">
+          <span class="star-point" aria-hidden="true">✦</span><span class="star-caption">First adventure</span>
+        </button>
+        <button class="constellation-star constellation-star-four" type="button" aria-pressed="false" aria-label="Reveal memory: The first I love you" data-date="The first “I love you”" data-memory="The words that made our hearts feel at home.">
+          <span class="star-point" aria-hidden="true">✦</span><span class="star-caption">The first “I love you”</span>
+        </button>
+        <button class="constellation-star constellation-star-five" type="button" aria-pressed="false" aria-label="Reveal memory: Today and every tomorrow" data-date="Today and every tomorrow" data-memory="Still choosing each other, today and every day.">
+          <span class="star-point" aria-hidden="true">✦</span><span class="star-caption">Always</span>
+        </button>
+      </div>
+      <div class="constellation-memory" aria-live="polite">
+        <span class="constellation-memory-date">Choose a star</span>
+        <p class="constellation-memory-copy">Tap a star to revisit a moment in our story.</p>
+      </div>
+      <p class="constellation-hint">Make these milestones your own by editing their dates and memories.</p>
+    </section>
+
+    <div class="ornamental-divider ornamental-divider--dark" aria-hidden="true">
+      <span>❧</span><i></i><b>✧</b><i></i><span>❧</span>
+      <span class="transition-petal transition-petal-left">❀</span>
+      <span class="transition-petal transition-petal-center">✿</span>
+      <span class="transition-petal transition-petal-right">❀</span>
+    </div>
 
     <section class="love-notes" aria-labelledby="love-notes-title">
       <span class="ribbon-bow ribbon-notes" aria-hidden="true"><i></i></span>
       <p class="section-kicker">A little reminder</p>
       <h2 id="love-notes-title">Why I love you</h2>
-      <button class="love-note-box" type="button" aria-live="polite">
+      <button class="love-note-box romantic-glow-frame" type="button" aria-live="polite">
         <svg class="love-heart-shape" viewBox="0 0 420 380" aria-hidden="true">
           <defs>
             <linearGradient id="heartGradient" x1="0" y1="0" x2="1" y2="1">
@@ -192,16 +281,24 @@
       </button>
     </section>
 
+    <div class="ornamental-divider ornamental-divider--cream" aria-hidden="true">
+      <span>❧</span><i></i><b>✧</b><i></i><span>❧</span>
+      <span class="transition-petal transition-petal-left">❀</span>
+      <span class="transition-petal transition-petal-center">✿</span>
+      <span class="transition-petal transition-petal-right">❀</span>
+    </div>
+
     <section class="closing-note" aria-labelledby="closing-title">
+      <span class="closing-watermark" aria-hidden="true">You &amp; Me</span>
       <p class="section-kicker">Today, tomorrow, always</p>
       <h2 id="closing-title">I choose you, <em>always.</em></h2>
     </section>
   </main>
 
-  <footer>
+  <footer inert aria-hidden="true">
     <p>Made with love, only for you.</p>
   </footer>
 
-  <script src="script.js?v=boy-girl-cupids"></script>
+  <script src="script.js?v=anniversary-one-tap-reveal-v1"></script>
 </body>
 </html>
